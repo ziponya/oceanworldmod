@@ -1,0 +1,37 @@
+name: Build mod jar
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 8
+
+      - name: Download official Forge MDK 1.16.5
+        run: |
+          curl -fsSL -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.16.5-36.2.39/forge-1.16.5-36.2.39-mdk.zip
+          unzip -q mdk.zip -d mdk
+
+      - name: Put mod sources into MDK
+        run: |
+          rm -rf mdk/src/main
+          cp -r src/main mdk/src/main
+          sed -i "s/archivesBaseName = 'modid'/archivesBaseName = 'oceanplanet'/" mdk/build.gradle
+          chmod +x mdk/gradlew
+
+      - name: Build
+        working-directory: mdk
+        run: ./gradlew build --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oceanplanet-jar
+          path: mdk/build/libs/*.jar
