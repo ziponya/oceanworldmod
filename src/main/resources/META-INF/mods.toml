@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+
+[[mods]]
+modId="oceanplanet"
+version="${file.jarVersion}"
+displayName="Ocean Planet"
+description='''
+Тип мира "Планета воды": вы на лодке посреди бесконечного океана и вылавливаете блоки удочкой.
+В Незере - лавовый океан и лавовая удочка. Энд обычный.
+'''
+
+[[dependencies.oceanplanet]]
+    modId="forge"
+    mandatory=true
+    versionRange="[36,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.oceanplanet]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.16.5]"
+    ordering="NONE"
+    side="BOTH"

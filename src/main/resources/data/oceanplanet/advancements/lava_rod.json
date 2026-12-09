@@ -1,0 +1,40 @@
+{
+  "display": {
+    "icon": {
+      "item": "oceanplanet:lava_rod"
+    },
+    "title": {
+      "translate": "advancements.oceanplanet.lava_rod.title"
+    },
+    "description": {
+      "translate": "advancements.oceanplanet.lava_rod.desc"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "oceanplanet:obsidian",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "oceanplanet:lava_rod"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "rewards": {
+    "experience": 20
+  }
+}
