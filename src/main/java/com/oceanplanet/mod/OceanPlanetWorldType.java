@@ -15,8 +15,8 @@ import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.Biomes;
-import net.minecraft.world.biome.provider.MultiNoiseBiomeProvider;
-import net.minecraft.world.biome.provider.SingleBiomeProvider;
+import net.minecraft.world.biome.provider.MultiNoiseBiomeSource;
+import net.minecraft.world.biome.provider.SingleBiomeSource;
 import net.minecraft.world.gen.ChunkGenerator;
 import net.minecraft.world.gen.DimensionSettings;
 import net.minecraft.world.gen.NoiseChunkGenerator;
@@ -88,13 +88,13 @@ public final class OceanPlanetWorldType {
                 structures.getAsJsonObject("structures").remove("minecraft:mineshaft");
             }
         });
-        return new NoiseChunkGenerator(new SingleBiomeProvider(biomes.getOrThrow(Biomes.DEEP_OCEAN)), seed, () -> ocean);
+        return new NoiseChunkGenerator(new SingleBiomeSource(biomes.getOrThrow(Biomes.DEEP_OCEAN)), seed, () -> ocean);
     }
 
     private static ChunkGenerator netherGenerator(Registry<Biome> biomes, Registry<DimensionSettings> settings, long seed) {
         DimensionSettings base = settings.getOrThrow(DimensionSettings.NETHER);
         DimensionSettings lava = edit(base, json -> json.addProperty("sea_level", LAVA_SEA_LEVEL));
-        return new NoiseChunkGenerator(MultiNoiseBiomeProvider.Preset.NETHER.biomeSource(biomes, seed), seed, () -> lava);
+        return new NoiseChunkGenerator(MultiNoiseBiomeSource.Preset.NETHER.biomeSource(biomes, seed), seed, () -> lava);
     }
 
     private static DimensionSettings edit(DimensionSettings base, Consumer<JsonObject> editor) {
@@ -108,7 +108,7 @@ public final class OceanPlanetWorldType {
     /** То же, но по серверу (для синхронизации с клиентом): мир создан как "Планета воды". */
     public static boolean isOceanPlanetWorld(net.minecraft.server.MinecraftServer server) {
         ServerWorld overworld = server.overworld();
-        return overworld != null && overworld.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeProvider;
+        return overworld != null && overworld.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeSource;
     }
 
     /** true, если это обычный мир типа "Планета воды" (один океанический биом везде). */
@@ -118,6 +118,6 @@ public final class OceanPlanetWorldType {
         }
         ServerWorld sw = (ServerWorld) world;
         return sw.dimension() == World.OVERWORLD
-                && sw.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeProvider;
+                && sw.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeSource;
     }
 }
