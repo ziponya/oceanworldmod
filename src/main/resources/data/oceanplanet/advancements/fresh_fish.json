@@ -10,21 +10,28 @@
       "translate": "advancements.oceanplanet.fresh_fish.desc"
     },
     "frame": "task",
-    "show_toast": true,
+    "show_toast": false,
     "announce_to_chat": true,
     "hidden": false
   },
   "parent": "oceanplanet:furnace",
   "criteria": {
-    "done": {
+    "c0": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:cooked_cod",
-              "minecraft:cooked_salmon"
-            ]
+            "item": "minecraft:cooked_cod"
+          }
+        ]
+      }
+    },
+    "c1": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "item": "minecraft:cooked_salmon"
           }
         ]
       }
@@ -32,7 +39,8 @@
   },
   "requirements": [
     [
-      "done"
+      "c0",
+      "c1"
     ]
   ],
   "rewards": {

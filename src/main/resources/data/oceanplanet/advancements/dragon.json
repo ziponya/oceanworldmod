@@ -10,7 +10,7 @@
       "translate": "advancements.oceanplanet.dragon.desc"
     },
     "frame": "challenge",
-    "show_toast": true,
+    "show_toast": false,
     "announce_to_chat": true,
     "hidden": false
   },

@@ -10,20 +10,18 @@
       "translate": "advancements.oceanplanet.obsidian.desc"
     },
     "frame": "goal",
-    "show_toast": true,
+    "show_toast": false,
     "announce_to_chat": true,
     "hidden": false
   },
   "parent": "oceanplanet:bucket",
   "criteria": {
-    "done": {
+    "c0": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:obsidian"
-            ]
+            "item": "minecraft:obsidian"
           }
         ]
       }
@@ -31,7 +29,7 @@
   },
   "requirements": [
     [
-      "done"
+      "c0"
     ]
   ],
   "rewards": {

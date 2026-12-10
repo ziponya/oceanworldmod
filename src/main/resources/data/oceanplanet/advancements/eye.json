@@ -10,20 +10,18 @@
       "translate": "advancements.oceanplanet.eye.desc"
     },
     "frame": "goal",
-    "show_toast": true,
+    "show_toast": false,
     "announce_to_chat": true,
     "hidden": false
   },
   "parent": "oceanplanet:blaze_rod",
   "criteria": {
-    "done": {
+    "c0": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:ender_eye"
-            ]
+            "item": "minecraft:ender_eye"
           }
         ]
       }
@@ -31,7 +29,7 @@
   },
   "requirements": [
     [
-      "done"
+      "c0"
     ]
   ],
   "rewards": {

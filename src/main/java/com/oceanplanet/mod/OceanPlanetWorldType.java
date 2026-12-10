@@ -15,7 +15,7 @@ import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.Biomes;
-import net.minecraft.world.biome.provider.NetherBiomeProvider;
+import net.minecraft.world.biome.provider.MultiNoiseBiomeProvider;
 import net.minecraft.world.biome.provider.SingleBiomeProvider;
 import net.minecraft.world.gen.ChunkGenerator;
 import net.minecraft.world.gen.DimensionSettings;
@@ -94,7 +94,7 @@ public final class OceanPlanetWorldType {
     private static ChunkGenerator netherGenerator(Registry<Biome> biomes, Registry<DimensionSettings> settings, long seed) {
         DimensionSettings base = settings.getOrThrow(DimensionSettings.NETHER);
         DimensionSettings lava = edit(base, json -> json.addProperty("sea_level", LAVA_SEA_LEVEL));
-        return new NoiseChunkGenerator(NetherBiomeProvider.Preset.NETHER.biomeSource(biomes, seed), seed, () -> lava);
+        return new NoiseChunkGenerator(MultiNoiseBiomeProvider.Preset.NETHER.biomeSource(biomes, seed), seed, () -> lava);
     }
 
     private static DimensionSettings edit(DimensionSettings base, Consumer<JsonObject> editor) {
@@ -103,6 +103,12 @@ public final class OceanPlanetWorldType {
         editor.accept(json.getAsJsonObject());
         return DimensionSettings.DIRECT_CODEC.parse(JsonOps.INSTANCE, json)
                 .getOrThrow(false, OceanPlanetMod.LOGGER::error);
+    }
+
+    /** То же, но по серверу (для синхронизации с клиентом): мир создан как "Планета воды". */
+    public static boolean isOceanPlanetWorld(net.minecraft.server.MinecraftServer server) {
+        ServerWorld overworld = server.overworld();
+        return overworld != null && overworld.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeProvider;
     }
 
     /** true, если это обычный мир типа "Планета воды" (один океанический биом везде). */

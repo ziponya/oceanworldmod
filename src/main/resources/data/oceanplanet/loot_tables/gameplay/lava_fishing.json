@@ -291,6 +291,30 @@
               "tag": "{Potion:\"minecraft:fire_resistance\"}"
             }
           ]
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:saddle",
+          "weight": 2,
+          "quality": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:warped_fungus_on_a_stick",
+          "weight": 1,
+          "quality": 1
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oceanplanet:sushi",
+          "weight": 2,
+          "quality": 0
+        },
+        {
+          "type": "minecraft:item",
+          "name": "oceanplanet:magma_fish",
+          "weight": 3,
+          "quality": 0
         }
       ]
     },

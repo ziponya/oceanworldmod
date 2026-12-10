@@ -10,20 +10,18 @@
       "translate": "advancements.oceanplanet.ancient_debris.desc"
     },
     "frame": "challenge",
-    "show_toast": true,
+    "show_toast": false,
     "announce_to_chat": true,
     "hidden": false
   },
   "parent": "oceanplanet:lava_catch",
   "criteria": {
-    "done": {
+    "c0": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": [
-              "minecraft:ancient_debris"
-            ]
+            "item": "minecraft:ancient_debris"
           }
         ]
       }
@@ -31,7 +29,7 @@
   },
   "requirements": [
     [
-      "done"
+      "c0"
     ]
   ],
   "rewards": {

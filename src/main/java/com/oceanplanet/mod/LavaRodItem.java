@@ -5,8 +5,6 @@ import java.util.List;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.ExperienceOrbEntity;
-import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.FishingRodItem;
 import net.minecraft.item.ItemStack;
@@ -15,7 +13,6 @@ import net.minecraft.particles.ParticleTypes;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.SoundEvents;
 import net.minecraft.util.math.BlockPos;
@@ -24,27 +21,20 @@ import net.minecraft.util.math.RayTraceContext;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.vector.Vector3d;
 import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.loot.LootContext;
-import net.minecraft.loot.LootParameterSets;
-import net.minecraft.loot.LootParameters;
-import net.minecraft.loot.LootTable;
 import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
 
 /**
  * Лавовая удочка.
  *
- * Как работает (без своей сущности-поплавка, поэтому очень надёжно):
- *  1. ПКМ, глядя на лаву  -> заброс. Ждём поклёвку (Lure сокращает ожидание).
- *  2. Когда клюнуло: всплеск, искры и надпись на экране. У вас ~1.2 секунды.
- *  3. Снова ПКМ в этот момент -> вытаскиваете добычу из таблицы gameplay/lava_fishing.
- *     Слишком рано или поздно -> рыба сорвалась.
+ *  1. ПКМ, глядя на лаву  -> заброс. Ждём поклёвку (Приманка сокращает ожидание).
+ *  2. Когда клюнуло: всплеск, искры и надпись (и в HUD). У вас ~1.2 секунды.
+ *  3. Снова ПКМ в этот момент -> добыча из таблицы gameplay/lava_fishing.
  *
- * Расширяет FishingRodItem, поэтому на неё работают чары "Везучий рыболов" и "Приманка".
+ * Расширяет FishingRodItem, поэтому работают чары "Везучий рыболов" и "Приманка".
+ * Всё состояние лежит в NBT предмета, своих сущностей нет - работает и в мультиплеере.
  */
 public class LavaRodItem extends FishingRodItem {
-    public static final ResourceLocation LOOT = new ResourceLocation(OceanPlanetMod.MODID, "gameplay/lava_fishing");
-
     private static final String TAG_POS = "CastPos";
     private static final String TAG_BITE = "BiteAt";
     private static final String TAG_LOST = "LostAt";
@@ -57,15 +47,25 @@ public class LavaRodItem extends FishingRodItem {
         super(properties);
     }
 
+    /** Для HUD: удочка заброшена. */
+    public static boolean isCast(ItemStack stack) {
+        CompoundNBT tag = stack.getTag();
+        return tag != null && tag.contains(TAG_POS);
+    }
+
+    /** Для HUD: клюёт, пора подсекать. */
+    public static boolean isBiting(ItemStack stack) {
+        CompoundNBT tag = stack.getTag();
+        return tag != null && tag.contains(TAG_POS) && tag.getBoolean(TAG_BIT);
+    }
+
     @Override
     public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        CompoundNBT tag = stack.getTag();
 
-        // Уже заброшено -> подсекаем / сматываем
-        if (tag != null && tag.contains(TAG_POS)) {
+        if (isCast(stack)) {
             if (!world.isClientSide) {
-                reelIn(world, player, hand, stack, tag);
+                reelIn(world, player, hand, stack, stack.getTag());
             }
             return ActionResult.sidedSuccess(stack, world.isClientSide());
         }
@@ -110,34 +110,19 @@ public class LavaRodItem extends FishingRodItem {
         }
 
         ServerWorld sw = (ServerWorld) world;
-        LootTable table = sw.getServer().getLootTables().get(LOOT);
+        Vector3d origin = Vector3d.atCenterOf(pos).add(0.0D, 0.5D, 0.0D);
         float luck = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FISHING_LUCK, stack) + player.getLuck();
-        LootContext ctx = new LootContext.Builder(sw)
-                .withParameter(LootParameters.ORIGIN, Vector3d.atCenterOf(pos))
-                .withParameter(LootParameters.TOOL, stack)
-                .withParameter(LootParameters.THIS_ENTITY, player)
-                .withRandom(world.random)
-                .withLuck(luck)
-                .create(LootParameterSets.FISHING);
 
-        List<ItemStack> drops = table.getRandomItems(ctx);
-        for (ItemStack drop : drops) {
-            ItemEntity item = new ItemEntity(sw, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, drop);
-            double dx = player.getX() - item.getX();
-            double dy = player.getY() - item.getY();
-            double dz = player.getZ() - item.getZ();
-            item.setDeltaMovement(dx * 0.1D, dy * 0.1D + Math.sqrt(Math.sqrt(dx * dx + dy * dy + dz * dz)) * 0.08D, dz * 0.1D);
-            sw.addFreshEntity(item);
-        }
-        sw.addFreshEntity(new ExperienceOrbEntity(sw, player.getX(), player.getY() + 0.5D, player.getZ() + 0.5D,
-                world.random.nextInt(6) + 1));
+        List<ItemStack> drops = FishingHelper.roll(sw, player, stack, origin, FishingHelper.LAVA_LOOT, luck);
+        FishingHelper.deliver(sw, player, origin, drops);
 
-        sw.sendParticles(ParticleTypes.FLAME, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 12, 0.3D, 0.2D, 0.3D, 0.02D);
+        sw.sendParticles(ParticleTypes.FLAME, origin.x, origin.y + 0.5D, origin.z, 12, 0.3D, 0.2D, 0.3D, 0.02D);
         world.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.FISHING_BOBBER_RETRIEVE, SoundCategory.NEUTRAL, 1.0F,
                 0.4F / (world.random.nextFloat() * 0.4F + 0.8F));
 
         stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(hand));
+        PlayerStats.addLava(player);
         AdvancementHelper.grant(player, "lava_catch");
     }
 
@@ -186,7 +171,7 @@ public class LavaRodItem extends FishingRodItem {
 
     @Override
     public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
-        // чтобы запись NBT при забросе не вызывала "дёргание" предмета в руке
+        // запись NBT при забросе не должна "дёргать" предмет в руке
         return slotChanged || oldStack.getItem() != newStack.getItem();
     }
 
