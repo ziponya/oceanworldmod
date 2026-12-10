@@ -15,8 +15,8 @@ import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.Biomes;
-import net.minecraft.world.biome.provider.MultiNoiseBiomeSource;
-import net.minecraft.world.biome.provider.SingleBiomeSource;
+import net.minecraft.world.biome.provider.NetherBiomeProvider;
+import net.minecraft.world.biome.provider.SingleBiomeProvider;
 import net.minecraft.world.gen.ChunkGenerator;
 import net.minecraft.world.gen.DimensionSettings;
 import net.minecraft.world.gen.NoiseChunkGenerator;
@@ -24,16 +24,6 @@ import net.minecraft.world.gen.settings.DimensionGeneratorSettings;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.common.world.ForgeWorldType;
 
-/**
- * Тип мира "Планета воды".
- *
- *  - Обычный мир: бесконечный глубокий океан, дно - один слой бедрока (под воду не нырнуть и ничего не накопать).
- *  - Нижний мир: лавовый океан (уровень лавы поднят до LAVA_SEA_LEVEL).
- *  - Энд: ванильный.
- *
- * Настройки генерации берутся из ванильных, кодируются в JSON, правятся и читаются обратно,
- * поэтому нам не нужно знать приватные конструкторы DimensionSettings.
- */
 public final class OceanPlanetWorldType {
     /** Уровень лавы в Незере (в ванили 32). Больше число - больше лавы. */
     public static final int LAVA_SEA_LEVEL = 70;
@@ -77,24 +67,22 @@ public final class OceanPlanetWorldType {
     private static ChunkGenerator overworldGenerator(Registry<Biome> biomes, Registry<DimensionSettings> settings, long seed) {
         DimensionSettings base = settings.getOrThrow(DimensionSettings.OVERWORLD);
         DimensionSettings ocean = edit(base, json -> {
-            // Рельеф "отрицательный" везде -> твёрдых блоков нет, всё ниже уровня моря заливается водой.
             JsonObject noise = json.getAsJsonObject("noise");
             if (noise != null) {
                 noise.addProperty("density_offset", -100.0D);
             }
-            // Шахты в воде нам не нужны (иначе это бесплатные доски и сундуки).
             JsonObject structures = json.getAsJsonObject("structures");
             if (structures != null && structures.has("structures")) {
                 structures.getAsJsonObject("structures").remove("minecraft:mineshaft");
             }
         });
-        return new NoiseChunkGenerator(new SingleBiomeSource(biomes.getOrThrow(Biomes.DEEP_OCEAN)), seed, () -> ocean);
+        return new NoiseChunkGenerator(new SingleBiomeProvider(biomes.getOrThrow(Biomes.DEEP_OCEAN)), seed, () -> ocean);
     }
 
     private static ChunkGenerator netherGenerator(Registry<Biome> biomes, Registry<DimensionSettings> settings, long seed) {
         DimensionSettings base = settings.getOrThrow(DimensionSettings.NETHER);
         DimensionSettings lava = edit(base, json -> json.addProperty("sea_level", LAVA_SEA_LEVEL));
-        return new NoiseChunkGenerator(MultiNoiseBiomeSource.Preset.NETHER.biomeSource(biomes, seed), seed, () -> lava);
+        return new NoiseChunkGenerator(NetherBiomeProvider.Preset.NETHER.biomeSource(biomes, seed), seed, () -> lava);
     }
 
     private static DimensionSettings edit(DimensionSettings base, Consumer<JsonObject> editor) {
@@ -108,7 +96,7 @@ public final class OceanPlanetWorldType {
     /** То же, но по серверу (для синхронизации с клиентом): мир создан как "Планета воды". */
     public static boolean isOceanPlanetWorld(net.minecraft.server.MinecraftServer server) {
         ServerWorld overworld = server.overworld();
-        return overworld != null && overworld.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeSource;
+        return overworld != null && overworld.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeProvider;
     }
 
     /** true, если это обычный мир типа "Планета воды" (один океанический биом везде). */
@@ -118,6 +106,6 @@ public final class OceanPlanetWorldType {
         }
         ServerWorld sw = (ServerWorld) world;
         return sw.dimension() == World.OVERWORLD
-                && sw.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeSource;
+                && sw.getChunkSource().getGenerator().getBiomeSource() instanceof SingleBiomeProvider;
     }
 }
